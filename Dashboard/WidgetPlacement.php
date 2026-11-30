@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Dashboard;
 
+use Mautic\CoreBundle\Helper\PathsHelper;
 use Mautic\DashboardBundle\Entity\Widget;
 use Mautic\DashboardBundle\Entity\WidgetRepository;
+use Mautic\DashboardBundle\Model\DashboardModel;
 use Mautic\UserBundle\Entity\User;
 
 /**
@@ -25,6 +27,8 @@ class WidgetPlacement
 
     public function __construct(
         private readonly WidgetRepository $widgetRepository,
+        private readonly PathsHelper $pathsHelper,
+        private readonly DashboardModel $dashboardModel,
     ) {
     }
 
@@ -43,6 +47,10 @@ class WidgetPlacement
 
         if ($this->userHasWidget($userId)) {
             return false;
+        }
+
+        if (0 === $this->countWidgets($userId)) {
+            $this->placeDefaultDashboard($user);
         }
 
         $widget = new Widget();
@@ -70,6 +78,26 @@ class WidgetPlacement
         }
     }
 
+    public function placeDefaultDashboard(User $user): void
+    {
+        $path = $this->pathsHelper->getSystemPath('dashboard.global').'/default.json';
+
+        if (!is_readable($path)) {
+            return;
+        }
+
+        $widgets = json_decode(file_get_contents($path), true);
+        if (isset($widgets['widgets'])) {
+            $widgets = $widgets['widgets'];
+        }
+
+        foreach ($widgets as $data) {
+            $widget = $this->dashboardModel->populateWidgetEntity($data);
+            $widget->setCreatedBy($user);
+            $this->dashboardModel->saveEntity($widget);
+        }
+    }
+
     private function userHasWidget(int $userId): bool
     {
         $count = (int) $this->widgetRepository->createQueryBuilder('w')
@@ -82,6 +110,16 @@ class WidgetPlacement
             ->getSingleScalarResult();
 
         return $count > 0;
+    }
+
+    private function countWidgets(int $userId): int
+    {
+        return (int) $this->widgetRepository->createQueryBuilder('w')
+            ->select('COUNT(w.id)')
+            ->where('w.createdBy = :userId')
+            ->setParameter('userId', $userId)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     private function firstOrdering(int $userId): int
