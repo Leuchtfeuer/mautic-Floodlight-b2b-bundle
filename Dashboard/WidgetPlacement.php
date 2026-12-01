@@ -80,7 +80,7 @@ class WidgetPlacement
         }
     }
 
-    public function placeDefaultDashboard(User $user): void
+    private function placeDefaultDashboard(User $user): void
     {
         $path = $this->pathsHelper->getSystemPath('dashboard.global').'/default.json';
 
