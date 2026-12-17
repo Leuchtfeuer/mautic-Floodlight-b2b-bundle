@@ -620,6 +620,8 @@ final class FloodlightSubscriberFunctionalTest extends MauticMysqlTestCase
         $companyDomain = $this->em->getRepository(FloodlightCompanyDomains::class)->findOneBy(['domain' => 'bbisp.co.za']);
         $this->assertInstanceOf(FloodlightCompanyDomains::class, $companyDomain);
         $this->assertSame($existingCompany->getId(), $companyDomain->getCompany()->getId());
+        $companyLead = $this->em->getRepository(CompanyLead::class)->findOneBy(['lead' => $lead, 'company' => $existingCompany]);
+        $this->assertInstanceOf(CompanyLead::class, $companyLead);
     }
 
     public function test429PagehitWithFailingDnsLookupAndWhoisLookupWithBlacklistedKeywordInDomain(): void

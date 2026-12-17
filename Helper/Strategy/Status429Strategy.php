@@ -83,6 +83,8 @@ class Status429Strategy
 
         if (empty($company)) {
             $company = $this->createNewCompany($processedData['domain'], $processedData['details'], $lead);
+        } else {
+            $this->leadModel->addToCompany($lead, $company);
         }
 
         $companyDomain = $this->companyDomainsModel->getExistingCompanyDomain($processedData['domain']);
