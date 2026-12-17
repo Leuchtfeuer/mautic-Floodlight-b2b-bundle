@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Model;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Mautic\CoreBundle\Model\FormModel;
 use Mautic\LeadBundle\Entity\Company;
 use Mautic\LeadBundle\Model\CompanyModel;
@@ -121,6 +122,30 @@ class FloodlightCompanyDomainsModel extends FormModel
 
             $this->saveEntity($companyDomain);
         }
+    }
+
+    public function findCompanyByWebsiteDomain(string $domain): ?Company
+    {
+        $websites = [];
+        foreach (['', 'http://', 'https://'] as $scheme) {
+            foreach (['', 'www.'] as $subdomain) {
+                $websites[] = $scheme.$subdomain.$domain;
+                $websites[] = $scheme.$subdomain.$domain.'/';
+            }
+        }
+
+        $companyId = $this->em->getConnection()->createQueryBuilder()
+            ->select('c.id')
+            ->from(MAUTIC_TABLE_PREFIX.'companies', 'c')
+            ->where('c.companywebsite IN (:websites)')
+            ->andWhere('c.deleted IS NULL')
+            ->setParameter('websites', $websites, ArrayParameterType::STRING)
+            ->orderBy('c.id', 'ASC')
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchOne();
+
+        return false === $companyId ? null : $this->companyModel->getEntity((int) $companyId);
     }
 
     public function getExistingCompanyDomain(string $domain): ?FloodlightCompanyDomains

@@ -128,6 +128,33 @@ final class FloodlightSubscriberFunctionalTest extends MauticMysqlTestCase
         $this->assertSame($company[0]->getId(), $companyDomainsHit[0]->getCompany()->getId());
     }
 
+    public function testSuccessPagehitUsesCompanyWithMatchingWebsite(): void
+    {
+        $existingCompany = $this->createCompany('Leuchtfeuer', 'https://www.leuchtfeuer.com');
+        $lead            = $this->createAnonymousLead();
+        $this->activePlugin();
+        $this->updateApikey();
+        $this->processHit('217.91.35.16', $lead);
+        $this->processHit('217.91.35.16', $lead);
+
+        $this->assertCount(1, $this->em->getRepository(Company::class)->findAll());
+        $companyDomain = $this->em->getRepository(FloodlightCompanyDomains::class)->findOneBy(['domain' => 'leuchtfeuer.com']);
+        $this->assertInstanceOf(FloodlightCompanyDomains::class, $companyDomain);
+        $this->assertSame($existingCompany->getId(), $companyDomain->getCompany()->getId());
+    }
+
+    public function testSuccessPagehitIgnoresCompanyWithSubdomainWebsite(): void
+    {
+        $this->createCompany('Leuchtfeuer Shop', 'https://shop.leuchtfeuer.com');
+        $lead = $this->createAnonymousLead();
+        $this->activePlugin();
+        $this->updateApikey();
+        $this->processHit('217.91.35.16', $lead);
+        $this->processHit('217.91.35.16', $lead);
+
+        $this->assertCount(2, $this->em->getRepository(Company::class)->findAll());
+    }
+
     public function test404Pagehit(): void
     {
         $lead = $this->createAnonymousLead();
@@ -571,6 +598,28 @@ final class FloodlightSubscriberFunctionalTest extends MauticMysqlTestCase
         $this->assertCount(1, $companyDomainsHit);
         $this->assertInstanceOf(FloodlightCompanyDomains::class, $companyDomainsHit[0]);
         $this->assertSame($company[0]->getId(), $companyDomainsHit[0]->getCompany()->getId());
+    }
+
+    public function test429PagehitUsesCompanyWithMatchingWebsite(): void
+    {
+        // Mockoon returns 429 for this IP, the mocked DNS lookup returns bbisp.co.za
+        $ip              = '86.101.230.58';
+        $existingCompany = $this->createCompany('BB ISP', 'https://bbisp.co.za');
+
+        $this->mockExternalLookupsDependingOnIp();
+
+        $lead = $this->createAnonymousLead();
+        $this->activePlugin();
+        $this->updateApikey();
+        $this->processHit($ip, $lead);
+        $this->processHit($ip, $lead);
+
+        $companies = $this->em->getRepository(Company::class)->findAll();
+        $this->assertCount(1, $companies);
+        $this->assertSame('BB ISP', $companies[0]->getName());
+        $companyDomain = $this->em->getRepository(FloodlightCompanyDomains::class)->findOneBy(['domain' => 'bbisp.co.za']);
+        $this->assertInstanceOf(FloodlightCompanyDomains::class, $companyDomain);
+        $this->assertSame($existingCompany->getId(), $companyDomain->getCompany()->getId());
     }
 
     public function test429PagehitWithFailingDnsLookupAndWhoisLookupWithBlacklistedKeywordInDomain(): void

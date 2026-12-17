@@ -9,11 +9,9 @@ use Mautic\LeadBundle\Entity\CompanyRepository;
 use Mautic\LeadBundle\Entity\Lead;
 use Mautic\LeadBundle\Model\CompanyModel;
 use Mautic\LeadBundle\Model\LeadModel;
-use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\DTO\FloodlightDTO;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Entity\FloodlightCompanyDomains;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Entity\FloodlightLeadDomains;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Helper\Utility\DomainUtility;
-use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Mapping\CompanyMapper;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Model\FloodlightCompanyDomainsModel;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Model\FloodlightLeadDomainsModel;
 
@@ -26,7 +24,6 @@ class Status429Strategy
         private readonly CompanyModel $companyModel,
         private readonly LeadModel $leadModel,
         private readonly FloodlightCompanyDomainsModel $companyDomainsModel,
-        private readonly CompanyMapper $companyMapper,
     ) {
     }
 
@@ -81,7 +78,8 @@ class Status429Strategy
             return;
         }
 
-        $company = $this->companyRepository->findOneBy(['name' => $processedData['domain']]);
+        $company = $this->companyRepository->findOneBy(['name' => $processedData['domain']])
+            ?? $this->companyDomainsModel->findCompanyByWebsiteDomain($processedData['domain']);
 
         if (empty($company)) {
             $company = $this->createNewCompany($processedData['domain'], $processedData['details'], $lead);
@@ -122,13 +120,6 @@ class Status429Strategy
         $this->leadModel->saveEntity($lead);
 
         return $company;
-    }
-
-    public function updateCompany(FloodlightDTO $floodlightDTO, Lead $lead, Company $company): void
-    {
-        $company = $this->companyMapper->mapToCompany($floodlightDTO, $company);
-        $this->companyModel->saveEntity($company);
-        $this->leadModel->addToCompany($lead, $company);
     }
 
     /**
