@@ -9,6 +9,7 @@ use Mautic\CoreBundle\Helper\CoreParametersHelper;
 use Mautic\CoreBundle\Helper\PathsHelper;
 use Mautic\LeadBundle\Entity\Lead;
 use Mautic\LeadBundle\Model\CompanyModel;
+use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Entity\FloodlightLeadDomainsRepository;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Helper\FieldHelper;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Helper\IpLookupRulesHelper;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Integration\Config;
@@ -25,15 +26,16 @@ class LookupRetryCommand extends ModeratedCommand
     public const DATE_DEFAULT = '1970-01-01 00:00:00';
 
     public function __construct(
-        protected PathsHelper $pathsHelper,
-        protected CoreParametersHelper $coreParametersHelper,
-        protected CompanyModel $companyModel,
-        protected FloodlightCompanyDomainsModel $flCompanyDomainsModel,
-        protected Config $config,
-        protected FloodlightService $flooglightService,
-        protected FieldHelper $fieldHelper,
-        protected FloodlightLeadDomainsModel $floodlightLeadDomainsModel,
-        protected IpLookupRulesHelper $ipLookupRulesHelper,
+        protected PathsHelper                            $pathsHelper,
+        protected CoreParametersHelper                   $coreParametersHelper,
+        protected CompanyModel                           $companyModel,
+        protected FloodlightCompanyDomainsModel          $flCompanyDomainsModel,
+        protected Config                                 $config,
+        protected FloodlightService                      $floodlightService,
+        protected FieldHelper                            $fieldHelper,
+        protected FloodlightLeadDomainsModel             $floodlightLeadDomainsModel,
+        protected IpLookupRulesHelper                    $ipLookupRulesHelper,
+        private readonly FloodlightLeadDomainsRepository $floodlightLeadDomainsRepository,
     ) {
         parent::__construct($pathsHelper, $coreParametersHelper);
     }
@@ -78,7 +80,7 @@ class LookupRetryCommand extends ModeratedCommand
 
             // IP lookups are only done for anonymous contacts, see FloodlightSubscriber
             if ($lead->getFirstname() || $lead->getLastname() || $lead->getEmail()) {
-                $this->floodlightLeadDomainsModel->getRepository()->deleteEntity($leadDomain);
+                $this->floodlightLeadDomainsRepository->deleteEntity($leadDomain);
                 continue;
             }
 
