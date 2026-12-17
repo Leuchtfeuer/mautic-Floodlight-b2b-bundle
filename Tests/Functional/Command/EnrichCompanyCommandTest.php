@@ -123,6 +123,16 @@ final class EnrichCompanyCommandTest extends MauticMysqlTestCase
         $this->assertSame('Hanover', $companies[0]->getCity());
     }
 
+    public function testPlaceholderNameGetsOverriddenViaEnrichment(): void
+    {
+        $this->fixtureHelper->createAndEnablePlugin();
+        $this->addCompany('leuchtfeuer.com', 'https://leuchtfeuer.com');
+        $this->testSymfonyCommand('leuchtfeuer:floodlight:enrich-companies');
+        $companies = $this->em->getRepository(Company::class)->findAll();
+        $this->assertCount(1, $companies);
+        $this->assertSame('Leuchtfeuer Digital Marketing GmbH', $companies[0]->getName());
+    }
+
     /**
      * @throws NotSupported
      */

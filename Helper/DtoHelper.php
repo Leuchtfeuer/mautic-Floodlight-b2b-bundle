@@ -18,6 +18,9 @@ class DtoHelper
     public function cleanDtoFromNonFloodlightUpdatableFields(FloodlightDTO $floodlightDTO, Company $company): FloodlightDTO
     {
         $nonUpdatableFields = $this->auditLogHelper->getNonFloodlightUpdatableFields($company->getId());
+        if ($this->hasPlaceholderName($company)) {
+            $nonUpdatableFields = array_diff($nonUpdatableFields, ['companyname']);
+        }
         $reflectionClass    = new \ReflectionClass($floodlightDTO);
         foreach ($nonUpdatableFields as $field) {
             $def         = FloodlightFieldRegistry::getByDbAlias($field);
@@ -30,6 +33,14 @@ class DtoHelper
         }
 
         return $floodlightDTO;
+    }
+
+    private function hasPlaceholderName(Company $company): bool
+    {
+        $name    = strtolower(trim((string) $company->getName()));
+        $website = strtolower(trim((string) $company->getWebsite()));
+
+        return '' !== $name && in_array($website, [$name, 'https://'.$name, 'http://'.$name], true);
     }
 
     private function getDefaultValueForProperty(\ReflectionClass $reflectionClass, string $propertyName): mixed
