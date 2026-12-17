@@ -73,10 +73,16 @@ class LookupRetryCommand extends ModeratedCommand
                 $output->writeln('<comment>===============================================================</comment>');
             }
 
-            $this->ipLookupRulesHelper->setChannel($output);
-
             $lead = $leadDomain->getContact();
             \assert($lead instanceof Lead);
+
+            // IP lookups are only done for anonymous contacts, see FloodlightSubscriber
+            if ($lead->getFirstname() || $lead->getLastname() || $lead->getEmail()) {
+                $this->floodlightLeadDomainsModel->getRepository()->deleteEntity($leadDomain);
+                continue;
+            }
+
+            $this->ipLookupRulesHelper->setChannel($output);
             $this->ipLookupRulesHelper->getAndProcessFloodlightApiData($ipHash, $lead);
         }
         $output->writeln('<info>Retry for all corresponding lookups done</info>');

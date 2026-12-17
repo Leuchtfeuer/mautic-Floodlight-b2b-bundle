@@ -31,7 +31,7 @@ final class LookupRetryCommandTest extends MauticMysqlTestCase
     public function testEnrichWhenPluginNotPublished(): void
     {
         $this->fixtureHelper->createAndEnablePlugin(false);
-        $lead            = $this->addLead('Test Lead', 'test11@example.com');
+        $lead            = $this->addAnonymousLead();
         $this->addNewLeadDomain($lead, '70d96c1eae48442fe5fc5a7f234f3d0f13d3da42', 1, FloodlightLeadDomains::STATUS_RETRY);
 
         $this->testSymfonyCommand('leuchtfeuer:floodlight:lookup-retries');
@@ -47,7 +47,7 @@ final class LookupRetryCommandTest extends MauticMysqlTestCase
     public function testEnrichWhenApiKeyNotSet(): void
     {
         $this->fixtureHelper->createAndEnablePlugin(true, null, null);
-        $lead            = $this->addLead('Test Lead', 'test11@example.com');
+        $lead            = $this->addAnonymousLead();
         $this->addNewLeadDomain($lead, '70d96c1eae48442fe5fc5a7f234f3d0f13d3da42', 1, FloodlightLeadDomains::STATUS_RETRY);
 
         $this->testSymfonyCommand('leuchtfeuer:floodlight:lookup-retries');
@@ -63,7 +63,7 @@ final class LookupRetryCommandTest extends MauticMysqlTestCase
     public function testEnrichIfInvalidApiKey(): void
     {
         $this->fixtureHelper->createAndEnablePlugin(true, 'invalidAccessKeyId', 'invalidSecretKey');
-        $lead            = $this->addLead('Test Lead', 'test11@example.com');
+        $lead            = $this->addAnonymousLead();
         $this->addNewLeadDomain($lead, '70d96c1eae48442fe5fc5a7f234f3d0f13d3da42', 1, FloodlightLeadDomains::STATUS_RETRY);
 
         $this->testSymfonyCommand('leuchtfeuer:floodlight:lookup-retries');
@@ -79,7 +79,7 @@ final class LookupRetryCommandTest extends MauticMysqlTestCase
     public function testEnrichRetryEntryToSuccessEntry(): void
     {
         $this->fixtureHelper->createAndEnablePlugin();
-        $lead            = $this->addLead('Test Lead', 'test11@example.com');
+        $lead            = $this->addAnonymousLead();
         $this->addNewLeadDomain($lead, '70d96c1eae48442fe5fc5a7f234f3d0f13d3da42', 1, FloodlightLeadDomains::STATUS_RETRY);
 
         $this->testSymfonyCommand('leuchtfeuer:floodlight:lookup-retries');
@@ -102,10 +102,22 @@ final class LookupRetryCommandTest extends MauticMysqlTestCase
         $this->assertSame('leuchtfeuer.com', $newLeadCompaniesDomains[0]->getDomain());
     }
 
+    public function testRetryEntryOfKnownContactIsDeletedWithoutLookup(): void
+    {
+        $this->fixtureHelper->createAndEnablePlugin();
+        $lead = $this->addLead('Test Lead', 'test11@example.com');
+        $this->addNewLeadDomain($lead, '70d96c1eae48442fe5fc5a7f234f3d0f13d3da42', 1, FloodlightLeadDomains::STATUS_RETRY);
+
+        $this->testSymfonyCommand('leuchtfeuer:floodlight:lookup-retries');
+
+        $this->assertCount(0, $this->em->getRepository(FloodlightLeadDomains::class)->findAll());
+        $this->assertCount(0, $this->em->getRepository(Company::class)->findAll());
+    }
+
     public function testEnrichRetryEntryTo404Entry(): void
     {
         $this->fixtureHelper->createAndEnablePlugin();
-        $lead            = $this->addLead('Test Lead', 'test11@example.com');
+        $lead            = $this->addAnonymousLead();
         $this->addNewLeadDomain($lead, '404hash', 1, FloodlightLeadDomains::STATUS_RETRY);
 
         $this->testSymfonyCommand('leuchtfeuer:floodlight:lookup-retries');
@@ -121,7 +133,7 @@ final class LookupRetryCommandTest extends MauticMysqlTestCase
     public function testEnrichRetryEntryWhenFloodlightGivesAnother202Response(): void
     {
         $this->fixtureHelper->createAndEnablePlugin();
-        $lead            = $this->addLead('Test Lead', 'test11@example.com');
+        $lead            = $this->addAnonymousLead();
         $this->addNewLeadDomain($lead, 'retryIpHash', 1, FloodlightLeadDomains::STATUS_RETRY);
 
         $this->testSymfonyCommand('leuchtfeuer:floodlight:lookup-retries');
@@ -138,7 +150,7 @@ final class LookupRetryCommandTest extends MauticMysqlTestCase
     public function testEnrichRetryEntryAndExceedRetryLimit(): void
     {
         $this->fixtureHelper->createAndEnablePlugin();
-        $lead            = $this->addLead('Test Lead', 'test11@example.com');
+        $lead            = $this->addAnonymousLead();
         $this->addNewLeadDomain($lead, 'retryIpHash', 2, FloodlightLeadDomains::STATUS_RETRY);
 
         $this->testSymfonyCommand('leuchtfeuer:floodlight:lookup-retries');
@@ -158,7 +170,7 @@ final class LookupRetryCommandTest extends MauticMysqlTestCase
     public function testOneSuccessEntryAndOneRetryEntry(): void
     {
         $this->fixtureHelper->createAndEnablePlugin();
-        $lead              = $this->addLead('Test Lead', 'test11@example.com');
+        $lead              = $this->addAnonymousLead();
         $this->addNewLeadDomain($lead, '70d96c1eae48442fe5fc5a7f234f3d0f13d3da42', 1, FloodlightLeadDomains::STATUS_RETRY);
         $successLeadDomain = $this->addNewLeadDomain($lead, '70d96c1eae48442fe5fc5a7f234f3d0f13d3da42', 1, FloodlightLeadDomains::STATUS_SUCCESS);
         $successLeadDomain->setDomain('leuchtfeuer.com');
@@ -183,7 +195,7 @@ final class LookupRetryCommandTest extends MauticMysqlTestCase
     public function testOne404EntryAndOneRetryEntry(): void
     {
         $this->fixtureHelper->createAndEnablePlugin();
-        $lead            = $this->addLead('Test Lead', 'test11@example.com');
+        $lead            = $this->addAnonymousLead();
         $this->addNewLeadDomain($lead, '404hash', 1, FloodlightLeadDomains::STATUS_RETRY);
         $this->addNewLeadDomain($lead, '404hash', 1, FloodlightLeadDomains::STATUS_NO_DATA_FOUND);
 
@@ -209,6 +221,17 @@ final class LookupRetryCommandTest extends MauticMysqlTestCase
         $this->em->flush();
 
         return $floodlightLeadDomain;
+    }
+
+    private function addAnonymousLead(): Lead
+    {
+        $lead = new Lead();
+        $lead->setDateAdded(new \DateTime());
+        $lead->setDateModified(new \DateTime());
+        $this->em->persist($lead);
+        $this->em->flush();
+
+        return $lead;
     }
 
     private function addLead(string $name='Test Lead', string $email='test@example.com'): Lead
