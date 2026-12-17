@@ -12,6 +12,7 @@ use Mautic\LeadBundle\Model\LeadModel;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Entity\FloodlightCompanyDomains;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Entity\FloodlightLeadDomains;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Helper\Utility\DomainUtility;
+use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Integration\Config;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Model\FloodlightCompanyDomainsModel;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Model\FloodlightLeadDomainsModel;
 
@@ -24,6 +25,7 @@ class Status429Strategy
         private readonly CompanyModel $companyModel,
         private readonly LeadModel $leadModel,
         private readonly FloodlightCompanyDomainsModel $companyDomainsModel,
+        private readonly Config $config,
     ) {
     }
 
@@ -78,6 +80,11 @@ class Status429Strategy
             return;
         }
 
+        $companyDomain = $this->companyDomainsModel->getExistingCompanyDomain($processedData['domain']);
+        if ($this->config->getIgnoreTelcosSettings() && true === $companyDomain?->getIsTelco()) {
+            return;
+        }
+
         $company = $this->companyRepository->findOneBy(['name' => $processedData['domain']])
             ?? $this->companyDomainsModel->findCompanyByWebsiteDomain($processedData['domain']);
 
@@ -87,7 +94,6 @@ class Status429Strategy
             $this->leadModel->addToCompany($lead, $company);
         }
 
-        $companyDomain = $this->companyDomainsModel->getExistingCompanyDomain($processedData['domain']);
         if (null === $companyDomain) {
             $this->createNewCompanyDomain($processedData['domain'], $company);
         }

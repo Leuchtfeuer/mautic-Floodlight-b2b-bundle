@@ -624,6 +624,26 @@ final class FloodlightSubscriberFunctionalTest extends MauticMysqlTestCase
         $this->assertInstanceOf(CompanyLead::class, $companyLead);
     }
 
+    public function test429PagehitDoesNotLinkContactToTelcoCompany(): void
+    {
+        // Mockoon returns 429 for this IP, the mocked DNS lookup returns bbisp.co.za
+        $ip           = '86.101.230.58';
+        $telcoCompany =$this->createCompany('BB ISP', 'https://bbisp.co.za');
+        $this->addNewCompanyDomain('bbisp.co.za', $telcoCompany, true);
+
+        $this->mockExternalLookupsDependingOnIp();
+
+        $lead = $this->createAnonymousLead();
+        $this->activePlugin();
+        $this->updateApikey();
+        $this->updateIgnoreTelcoSettings(true);
+        $this->processHit($ip, $lead);
+        $this->processHit($ip, $lead);
+
+        $this->assertCount(1, $this->em->getRepository(Company::class)->findAll());
+        $this->assertSame(0, $this->em->getRepository(CompanyLead::class)->count(['lead' => $lead]));
+    }
+
     public function test429PagehitWithFailingDnsLookupAndWhoisLookupWithBlacklistedKeywordInDomain(): void
     {
         // Use ip 86.101.230.59 because Mockoon will return 429 floodlight response for this IP, mock dns lookup will fail for this IP and Whois will return result with blacklisted keyword in domain
