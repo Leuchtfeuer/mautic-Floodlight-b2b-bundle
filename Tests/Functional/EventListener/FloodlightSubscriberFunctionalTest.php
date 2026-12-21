@@ -624,6 +624,26 @@ final class FloodlightSubscriberFunctionalTest extends MauticMysqlTestCase
         $this->assertInstanceOf(CompanyLead::class, $companyLead);
     }
 
+    public function test429PagehitUsesCompanyOfExistingCompanyDomain(): void
+    {
+        // Mockoon returns 429 for this IP, the mocked DNS lookup returns bbisp.co.za
+        $ip              = '86.101.230.58';
+        $existingCompany = $this->createCompany('BB ISP', 'https://bbisp.de');
+        $this->addNewCompanyDomain('bbisp.co.za', $existingCompany);
+
+        $this->mockExternalLookupsDependingOnIp();
+
+        $lead = $this->createAnonymousLead();
+        $this->activePlugin();
+        $this->updateApikey();
+        $this->processHit($ip, $lead);
+        $this->processHit($ip, $lead);
+
+        $this->assertCount(1, $this->em->getRepository(Company::class)->findAll());
+        $companyLead = $this->em->getRepository(CompanyLead::class)->findOneBy(['lead' => $lead, 'company' => $existingCompany]);
+        $this->assertInstanceOf(CompanyLead::class, $companyLead);
+    }
+
     public function test429PagehitDoesNotLinkContactToTelcoCompany(): void
     {
         // Mockoon returns 429 for this IP, the mocked DNS lookup returns bbisp.co.za

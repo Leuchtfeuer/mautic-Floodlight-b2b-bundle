@@ -15,7 +15,7 @@
   "keywords": ["mautic", "plugin", "integration"],
   "require": {
     "php": "^8.2",
-    "mautic/core-lib": "^7.0",
+    "mautic/core-lib": "^7.2",
     "jeremykendall/php-domain-parser": "^6.3"
   },
   "extra": {

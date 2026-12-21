@@ -15,7 +15,7 @@ This plugin requires a (free or paid) subscription with the Floodlight for B2B A
 ## Requirements
 > [!TIP]
 > Other releases of this plugin may cover different Mautic versions!
-- Mautic 7.x (min. 7.0)
+- Mautic 7.x (min. 7.2)
 
 ## Version Support
 - PHP 8.2 or higher

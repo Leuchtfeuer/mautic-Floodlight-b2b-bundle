@@ -85,7 +85,8 @@ class Status429Strategy
             return;
         }
 
-        $company = $this->companyRepository->findOneBy(['name' => $processedData['domain']])
+        $company = $companyDomain?->getCompany()
+            ?? $this->companyRepository->findOneBy(['name' => $processedData['domain']])
             ?? $this->companyDomainsModel->findCompanyByWebsiteDomain($processedData['domain']);
 
         if (empty($company)) {
