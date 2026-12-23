@@ -141,6 +141,10 @@ class Status200Strategy implements StatusCodeStrategyInterface
         $company       = $this->companyRepository->findOneBy(['name' => $floodlightDto->getCompanyName()]);
         $this->fieldHelper->updateProperties($floodlightDto);
 
+        if (!$companyDomain instanceof FloodlightCompanyDomains && null === $company) {
+            $company = $this->companyDomainsModel->findCompanyByWebsiteDomain($domain);
+        }
+
         if ($companyDomain instanceof FloodlightCompanyDomains) {
             $this->updateCompany($floodlightDto, $lead, $companyDomain->getCompany());
             $company = $companyDomain->getCompany();

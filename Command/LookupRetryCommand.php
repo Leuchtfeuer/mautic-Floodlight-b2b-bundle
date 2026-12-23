@@ -9,6 +9,7 @@ use Mautic\CoreBundle\Helper\CoreParametersHelper;
 use Mautic\CoreBundle\Helper\PathsHelper;
 use Mautic\LeadBundle\Entity\Lead;
 use Mautic\LeadBundle\Model\CompanyModel;
+use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Entity\FloodlightLeadDomainsRepository;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Helper\FieldHelper;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Helper\IpLookupRulesHelper;
 use MauticPlugin\LeuchtfeuerFloodlightB2BBundle\Integration\Config;
@@ -30,10 +31,11 @@ class LookupRetryCommand extends ModeratedCommand
         protected CompanyModel $companyModel,
         protected FloodlightCompanyDomainsModel $flCompanyDomainsModel,
         protected Config $config,
-        protected FloodlightService $flooglightService,
+        protected FloodlightService $floodlightService,
         protected FieldHelper $fieldHelper,
         protected FloodlightLeadDomainsModel $floodlightLeadDomainsModel,
         protected IpLookupRulesHelper $ipLookupRulesHelper,
+        private readonly FloodlightLeadDomainsRepository $floodlightLeadDomainsRepository,
     ) {
         parent::__construct($pathsHelper, $coreParametersHelper);
     }
@@ -73,10 +75,16 @@ class LookupRetryCommand extends ModeratedCommand
                 $output->writeln('<comment>===============================================================</comment>');
             }
 
-            $this->ipLookupRulesHelper->setChannel($output);
-
             $lead = $leadDomain->getContact();
             \assert($lead instanceof Lead);
+
+            // IP lookups are only done for anonymous contacts, see FloodlightSubscriber
+            if ($lead->getFirstname() || $lead->getLastname() || $lead->getEmail()) {
+                $this->floodlightLeadDomainsRepository->deleteEntity($leadDomain);
+                continue;
+            }
+
+            $this->ipLookupRulesHelper->setChannel($output);
             $this->ipLookupRulesHelper->getAndProcessFloodlightApiData($ipHash, $lead);
         }
         $output->writeln('<info>Retry for all corresponding lookups done</info>');
